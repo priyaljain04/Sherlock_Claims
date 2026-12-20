@@ -1,0 +1,4 @@
+claim_id,line_number,member_id,provider_id,payer_id,service_date,submit_date,adjudication_date,status,procedure_code,diagnosis_code,billed_amount,allowed_amount,paid_amount
+C001,1,M01,P01,PAY1,2024-01-05,2024-01-10,2024-02-01,paid,99213,I10,150.00,100.00,80.00
+C002,1,M02,P01,PAY2,2024-02-11,2024-02-15,,pending,99214,E11.9,200.00,140.00,0.00
+C003,1,M03,P02,PAY1,2024-03-02,2024-03-04,2024-03-20,Denied,93000,R07.9,60.00,0.00,0.00

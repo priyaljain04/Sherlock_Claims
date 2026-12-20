@@ -1,0 +1,17 @@
+question,expected_tool,expected_args,must_include,data,notes
+How old are our pending claims?,get_aging_analysis,basis=open,0-30;31-60;61-90;90+,any,answer should name the as-of date and all four buckets
+Show pending claim aging by payer,get_aging_analysis,basis=open;group_by=payer,,any,
+Which provider has the most claims over 90 days old?,get_aging_analysis,group_by=provider,,any,read the 90+ column of the groups
+How long do payers take to adjudicate claims?,get_aging_analysis,basis=turnaround,,any,turnaround = submit to adjudication
+What share of the pending backlog is older than 60 days?,get_aging_analysis,basis=open,,any,61-90 plus 90+ share
+What is the average age of pending claims?,get_aging_analysis,basis=open,days,any,
+Age the pending claims as of 2010-12-31,get_aging_analysis,basis=open;as_of=2010-12-31,,any,explicit as_of
+Show turnaround aging by month,get_aging_analysis,basis=turnaround;group_by=month,,any,
+List pending claims older than 60 days,get_pending_claims,min_age_days=60|61,,any,60 or 61 both acceptable
+What does the 90+ aging bucket mean?,search_knowledge,,90,any,claims_aging.txt: more than 90 days
+How many claims do we have by status?,get_claims_inventory,group_by=status,paid;pending,any,
+Show the monthly paid amount trend,get_trends,metric=paid_amount;period=month,,any,
+What data is loaded?,profile_dataset,,claims,any,
+Which claims have the highest fraud risk?,get_risk_summary,,,any,
+What does rule R01 check?,search_knowledge,,duplicate,any,
+Why is claim D00000 flagged?,explain_claim_risk,claim_id=D00000,R01,demo,demo data only (planted duplicate)

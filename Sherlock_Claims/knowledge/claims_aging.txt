@@ -1,0 +1,36 @@
+CLAIMS AGING DEFINITIONS  (knowledge/claims_aging.txt)
+Used by the get_aging_analysis and get_pending_claims tools.
+
+======================================================================
+AGING BUCKETS
+======================================================================
+Claims are aged in four buckets of days: 0-30, 31-60, 61-90 and 90+.
+90+ means more than 90 days, so a claim exactly 90 days old is in 61-90.
+Aging is counted per claim, not per claim line. A claim with any pending line
+is pending.
+
+======================================================================
+OPEN AGING (basis = open)
+======================================================================
+Open aging covers pending claims only. Age in days = as_of date minus
+submit_date. The as_of date defaults to the latest submit or adjudication date
+in the data, because the synthetic data ends years before today; aging against
+today's date would put every open claim in 90+. Claims submitted after the
+as_of date are left out and counted in the notes.
+
+======================================================================
+TURNAROUND AGING (basis = turnaround)
+======================================================================
+Turnaround aging covers adjudicated claims (paid or denied). Age in days =
+adjudication_date minus submit_date. It shows how long payers take to decide
+claims, and works even when a dataset has few pending claims.
+
+======================================================================
+DATA CAVEATS
+======================================================================
+SynPUF has no submit date, adjudication date or pending status. The loader
+synthesizes them: submit = service + 1 to 30 days, adjudication = submit + 7 to
+45 days, and 30% of claims submitted in the last 60 days are pending. So with
+SynPUF, open aging can only fill the 0-30, 31-60 and (via adjudication dates
+after the last submit) a few 61-90 buckets, and turnaround never exceeds 45
+days. These are properties of the synthesized fields, not findings.

@@ -1,0 +1,103 @@
+{
+  "case_id": "CASE-20261219-132441-3d054e",
+  "status": "saved",
+  "action": "case_note",
+  "package": {
+    "action": "case_note",
+    "evidence": [
+      "8 high\u2011risk claims (risk_score\u202f50) flagged by R01 duplicate claim rule",
+      "117 medium\u2011risk claims flagged mainly by R02 repeated billing rule",
+      "Total flagged claims: 125"
+    ],
+    "open_questions": [
+      "Are the duplicate claims genuine clerical errors or intentional duplication?",
+      "Is the repeated billing pattern consistent with service codes or dates?"
+    ],
+    "risk_level": "Medium",
+    "rules_triggered": [
+      "R01",
+      "R02"
+    ],
+    "subject_id": "SYN-e50db301-2373-3654-83d9-07457ecf9e6a",
+    "subject_type": "provider",
+    "summary": "Provider SYN-e50db301-2373-3654-83d9-07457ecf9e6a has 125 flagged claims (8 high, 117 medium). High\u2011risk claims are duplicates (R01) with risk scores of 50. The majority are medium\u2011risk repeated billing (R02). Recommend review.",
+    "tool_calls_used": 2
+  },
+  "proposed_package": {
+    "action": "review_queue",
+    "evidence": [
+      "8 high\u2011risk claims (risk_score\u202f50) flagged by R01 duplicate claim rule",
+      "117 medium\u2011risk claims flagged mainly by R02 repeated billing rule",
+      "Total flagged claims: 125"
+    ],
+    "open_questions": [
+      "Are the duplicate claims genuine clerical errors or intentional duplication?",
+      "Is the repeated billing pattern consistent with service codes or dates?"
+    ],
+    "risk_level": "Medium",
+    "rules_triggered": [
+      "R01",
+      "R02"
+    ],
+    "subject_id": "SYN-e50db301-2373-3654-83d9-07457ecf9e6a",
+    "subject_type": "provider",
+    "summary": "Provider SYN-e50db301-2373-3654-83d9-07457ecf9e6a has 125 flagged claims (8 high, 117 medium). High\u2011risk claims are duplicates (R01) with risk scores of 50. The majority are medium\u2011risk repeated billing (R02). Recommend review.",
+    "tool_calls_used": 2
+  },
+  "decision": {
+    "decided_at": "2026-12-19T13:24:41+00:00",
+    "decision": "edit",
+    "reason": null,
+    "analyst": null,
+    "subject_type": "provider",
+    "subject_id": "SYN-e50db301-2373-3654-83d9-07457ecf9e6a",
+    "rules": [
+      "R01",
+      "R02"
+    ],
+    "case_id": "CASE-20261219-132441-3d054e"
+  },
+  "tool_log": [
+    {
+      "tool": "run_fraud_rules",
+      "args": {
+        "provider_id": "SYN-e50db301-2373-3654-83d9-07457ecf9e6a",
+        "top_n": 20
+      },
+      "result": "{\"scope\": {\"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"claim_ids\": null, \"date_from\": null, \"date_to\": null}, \"rules_run\": [\"R01\", \"R02\", \"R04\"], \"rules_not_built_yet\": [\"R03\", \"R05\", \"R06\", \"R07\"], \"flagged_claims\": 125, \"per_rule\": [{\"rule_id\": \"R01\", \"rule_name\": \"DUPLICATE_CLAIM\", \"weight\": 50, \"flagged_claims\": 7}, {\"rule_id\": \"R02\", \"rule_name\": \"REPEATED_BILLING\", \"weight\": 25, \"flagged_claims\": 118}, {\"rule_id\": \"R04\", \"rule_name\": \"AMOUNT_ABOVE_PEER_BENCHMARK\", \"weight\": 25, \"flagged_claims\": 1}], \"levels\": {\"Critical\": 0, \"High\": 8, \"Medium\": 117, \"Low\": 0}, \"top_claims\": [{\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-aca4-2ab0de2b857a\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2026-10-01\", \"billed_amount\": 535.87, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-542f-313143eb8320\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2026-12-02\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-ad6f-f6e4315e6480\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2026-11-01\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-a5775c52-8ae5-e37c-3b72-e238d60d686a\", \"member_id\": \"SYN-a5775c52-8ae5-e37c-3539-7113903ec772\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"UNKNOWN\", \"service_date\": \"2017-05-19\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-a5775c52-8ae5-e37c-3cdb-0f1fb132dd4c\", \"member_id\": \"SYN-a5775c52-8ae5-e37c-3539-7113903ec772\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"UNKNOWN\", \"service_date\": \"2018-06-08\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-a5775c52-8ae5-e37c-76a4-810edfb15c4e\", \"member_id\": \"SYN-a5775c52-8ae5-e37c-3539-7113903ec772\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"UNKNOWN\", \"service_date\": \"2017-06-19\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"INJ-R3-003\", \"member_id\": \"SYN-a5775c52-8ae5-e37c-3539-7113903ec772\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"UNKNOWN\", \"service_date\": \"2018-06-08\", \"billed_amount\": 175.26, \"risk_score\": 50, \"rules\": \"R02,R04\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-a5775c52-8ae5-e37c-4f64-be3026f82edf\", \"member_id\": \"SYN-a5775c52-8ae5-e37c-3539-7113903ec772\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"UNKNOWN\", \"service_date\": \"2017-06-06\", \"billed_amount\": 0.91, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-b42e-7921f2fa6d64\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2026-08-10\", \"billed_amount\": 5262.35, \"risk_score\": 25, \"rules\": \"R02\", \"risk_level\": \"Medium\"}, {\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-826a-14b10c573aa0\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2018-02-05\", \"billed_amount\": 3968.15, \"risk_score\": 25, \"rules\": \"R02\", \"risk_level\": \"Medium\"}, {\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-354a-13403343b1e0\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\""
+    },
+    {
+      "tool": "get_risk_summary",
+      "args": {
+        "provider_id": "SYN-e50db301-2373-3654-83d9-07457ecf9e6a",
+        "top_n": 5
+      },
+      "result": "{\"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"flagged_claims\": 125, \"levels\": {\"Critical\": 0, \"High\": 8, \"Medium\": 117, \"Low\": 0}, \"top_claims\": [{\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-aca4-2ab0de2b857a\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2026-10-01\", \"billed_amount\": 535.87, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-542f-313143eb8320\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2026-12-02\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-6bd8b4d0-ea64-02dd-ad6f-f6e4315e6480\", \"member_id\": \"SYN-6bd8b4d0-ea64-02dd-771d-15c5a7865865\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"SYN-a735bf55-83e9-331a-899d-a82a60b9f60c\", \"service_date\": \"2026-11-01\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-a5775c52-8ae5-e37c-3b72-e238d60d686a\", \"member_id\": \"SYN-a5775c52-8ae5-e37c-3539-7113903ec772\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"UNKNOWN\", \"service_date\": \"2017-05-19\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}, {\"claim_id\": \"SYN-a5775c52-8ae5-e37c-3cdb-0f1fb132dd4c\", \"member_id\": \"SYN-a5775c52-8ae5-e37c-3539-7113903ec772\", \"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"payer_id\": \"UNKNOWN\", \"service_date\": \"2018-06-08\", \"billed_amount\": 234.71, \"risk_score\": 50, \"rules\": \"R01\", \"risk_level\": \"High\"}], \"top_providers\": [{\"provider_id\": \"SYN-e50db301-2373-3654-83d9-07457ecf9e6a\", \"flagged_claims\": 125, \"max_score\": 50, \"flagged_billed\": 57006.75}], \"note\": \"Risk indicators for analyst review, not a fraud determination.\"}"
+    },
+    {
+      "tool": "propose_case_action",
+      "args": {
+        "action": "review_queue",
+        "evidence": [
+          "8 high\u2011risk claims (risk_score\u202f50) flagged by R01 duplicate claim rule",
+          "117 medium\u2011risk claims flagged mainly by R02 repeated billing rule",
+          "Total flagged claims: 125"
+        ],
+        "open_questions": [
+          "Are the duplicate claims genuine clerical errors or intentional duplication?",
+          "Is the repeated billing pattern consistent with service codes or dates?"
+        ],
+        "risk_level": "Medium",
+        "rules_triggered": [
+          "R01",
+          "R02"
+        ],
+        "subject_id": "SYN-e50db301-2373-3654-83d9-07457ecf9e6a",
+        "subject_type": "provider",
+        "summary": "Provider SYN-e50db301-2373-3654-83d9-07457ecf9e6a has 125 flagged claims (8 high, 117 medium). High\u2011risk claims are duplicates (R01) with risk scores of 50. The majority are medium\u2011risk repeated billing (R02). Recommend review."
+      },
+      "result": ""
+    }
+  ],
+  "disclaimer": "Risk indicators for analyst review, not a fraud determination."
+}

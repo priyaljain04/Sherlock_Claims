@@ -1,0 +1,235 @@
+FRAUD DETECTION RULES  (knowledge/fraud_detection_rules.txt)
+Version 0.1 draft, 2026-12-10. Status: FIRST DRAFT, weights and thresholds are untuned.
+
+Lines marked [GUESS] are starting values chosen without data. Tune them in Phase 5
+against the injected-fraud dataset and the per-rule reject rate from the approval gate.
+
+All outputs of these rules are RISK INDICATORS for human review. They are never a
+fraud determination.
+
+======================================================================
+1. SCORING
+======================================================================
+risk_score = min(100, sum of the weights of the rules a claim triggers)
+
+  Level      Score
+  Low        0 to 24
+  Medium     25 to 49
+  High       50 to 74
+  Critical   75 to 100
+
+Design intent for the weights [GUESS]:
+  - No single rule reaches Critical on its own. Critical needs two independent signals.
+  - Only an exact duplicate (R01) reaches High on its own.
+  - The weakest, noisiest rules (R03, R05) stay Low on their own.
+
+Every flagged claim stores one reason record per triggered rule:
+  rule_id, rule_name, weight, evidence (the claim IDs, amounts, counts and the
+  threshold that was crossed). explain_claim_risk cites these records only.
+
+======================================================================
+2. HOW OVERLAP IS PREVENTED
+======================================================================
+The use case requires that rules do not overlap in what they flag. Three mechanisms:
+
+(a) Each rule looks at a different kind of evidence:
+      repetition of the same service  -> R01, R02, R03
+      price of a given code           -> R04
+      procedure vs diagnosis          -> R05
+      choice of code level            -> R06
+      procedure vs procedure same day -> R07
+
+(b) Inside the repetition family only ONE rule may fire per claim, in this order:
+      R01 Duplicate  >  R02 Repeated billing  >  R03 Unusual frequency
+    A claim flagged by R01 is skipped by R02 and R03. A claim flagged by R02 is
+    skipped by R03, and R03 does not count R01/R02 claims toward its totals.
+
+(c) Definitions are written so the same fact cannot satisfy two rules:
+      R04 compares a claim only with claims of the SAME procedure code, so a claim
+      billed at a higher code (R06) with a normal price for that code does not trip R04.
+      R05 is about the diagnosis on one claim; R07 is about two or more procedures
+      billed together. One claim can trip both only for two separate reasons.
+
+Claim-level rules (R01 to R07) feed the claim score. Provider-level anomalies (P01)
+are scored separately and never add to a claim score, so a claim is not counted
+twice through its provider. See section 5.
+
+======================================================================
+3. RESOLVING THE UPCODING / UNBUNDLING MISMATCH
+======================================================================
+The use case lists five Stage 1 rules (duplicates, repeated billing, frequency, peer
+outliers, unusual combinations), but run_fraud_rules and the injected labels also
+name upcoding, unbundling, provider anomalies and phantom billing.
+
+Resolution in this draft:
+  - Upcoding becomes its own claim rule R06. "Peer outliers" is narrowed to price
+    (R04), so upcoding is not hidden inside it.
+  - Unbundling becomes its own claim rule R07. "Unusual combinations" is narrowed to
+    procedure-diagnosis pairs (R05), so the two no longer describe the same thing.
+  - Provider anomalies become a separate provider-level indicator P01.
+  - Phantom billing gets NO rule on purpose. It is the held-out injected pattern
+    for evaluation (use case section 8): we measure how much of it R01-R07 and P01
+    catch anyway, and the misses show what rule is needed next.
+
+======================================================================
+4. CLAIM-LEVEL RULES
+======================================================================
+Fields refer to the canonical schema: claim_id, member_id, provider_id, payer_id,
+service_date, submit_date, adjudication_date, status, procedure_code,
+diagnosis_code, billed_amount, allowed_amount, paid_amount.
+
+----------------------------------------------------------------------
+R01  DUPLICATE_CLAIM                                       weight 50 [GUESS]
+----------------------------------------------------------------------
+Target pattern : The same service is billed twice (injected label: duplicate billing).
+Definition     : Two or more claims with the same member_id, provider_id,
+                 procedure_code and service_date, and billed_amount equal within 1%.
+Threshold      : 2 or more matching claims. The EARLIEST submit_date (then lowest
+                 claim_id) is the original and is not flagged; every later copy is.
+Evidence       : original claim_id, duplicate claim_ids, amounts.
+Notes          : Denied copies are still flagged; resubmission after a denial is a
+                 known false positive, so a later rule version may exclude a copy whose
+                 original was denied. [GUESS: keep them for now]
+
+----------------------------------------------------------------------
+R02  REPEATED_BILLING                                      weight 25 [GUESS]
+----------------------------------------------------------------------
+Target pattern : Near-duplicates: the same service rebilled with the date or amount
+                 shifted slightly to slip past an exact duplicate check.
+Definition     : Same member_id, provider_id and procedure_code, service dates 1 to 7
+                 days apart OR same date with billed_amount differing by more than 1%.
+                 Not already flagged by R01.
+Threshold      : window 7 days [GUESS]. Later claims in each group are flagged; the
+                 first is not.
+Exclusions     : Procedure codes on a "routinely repeated" list (e.g. dialysis,
+                 therapy sessions, injections) are skipped. List lives in
+                 knowledge/repeatable_procedures.txt [TO BUILD after Phase 0 profiling].
+Evidence       : first claim_id, repeat claim_ids, day gap, amounts.
+
+----------------------------------------------------------------------
+R03  UNUSUAL_SERVICE_FREQUENCY                             weight 20 [GUESS]
+----------------------------------------------------------------------
+Target pattern : A member gets the same procedure far more often than members
+                 normally do, from any providers.
+Definition     : For each member and procedure_code, count DISTINCT service dates in a
+                 rolling 90-day window, ignoring claims flagged by R01 or R02.
+Threshold      : count > the 99th percentile of that count for the same procedure_code
+                 across all members, AND count >= 4 [GUESS]. Only procedure codes with
+                 at least 50 members are tested (else too little data for a percentile).
+                 Every claim inside the window after the threshold is crossed is flagged.
+Evidence       : member_id, procedure_code, count, peer p99, window dates.
+
+----------------------------------------------------------------------
+R04  AMOUNT_ABOVE_PEER_BENCHMARK                           weight 25 [GUESS]
+----------------------------------------------------------------------
+Target pattern : The price billed for a service is far above what peers bill for the
+                 same service (overcharging, inflated units).
+Peer group     : All claims with the same procedure_code (later: same code and same
+                 provider specialty, if the dataset has specialty).
+Definition     : billed_amount > the 99th percentile for the peer group AND
+                 billed_amount > 3 x the peer median [GUESS both].
+Threshold      : peer group must have at least 30 claims; otherwise not tested.
+Evidence       : billed_amount, peer median, peer p99, ratio to median.
+
+----------------------------------------------------------------------
+R05  UNUSUAL_PROCEDURE_DIAGNOSIS_COMBINATION               weight 15 [GUESS]
+----------------------------------------------------------------------
+Target pattern : A procedure billed with a diagnosis that rarely justifies it.
+Definition     : For the pair (procedure_code, diagnosis_code), share of that
+                 procedure's claims carrying that diagnosis.
+Threshold      : share < 0.5% AND the pair occurs fewer than 3 times in the data
+                 [GUESS]. Only procedure codes with at least 200 claims are tested.
+Notes          : Statistical stand-in for a real medical-necessity table. Synthetic
+                 data pairs codes loosely, so expect this rule to be noisy; that is why
+                 its weight is the lowest. Compare diagnosis at 3-character ICD
+                 category level to reduce noise.
+Evidence       : procedure_code, diagnosis_code, pair count, share.
+
+----------------------------------------------------------------------
+R06  UPCODING                                              weight 30 [GUESS]
+----------------------------------------------------------------------
+Target pattern : A provider routinely bills a higher level of a service than peers
+                 (injected label: upcoding).
+Scope          : Code families with ordered levels. Starting families:
+                   E/M office, established patient : 99211 < 99212 < 99213 < 99214 < 99215
+                   E/M office, new patient         : 99201 < 99202 < 99203 < 99204 < 99205
+                 (99201 exists in 2008-2010 SynPUF data; it was deleted in 2021.)
+Definition     : For each provider and family, high_level_share = claims at the top two
+                 levels / all claims in that family.
+Threshold      : provider has >= 30 claims in the family AND high_level_share > the
+                 90th percentile of providers' shares AND > 1.5 x the peer median share
+                 [GUESS]. When the provider crosses it, that provider's claims at the
+                 TOP level (99215 / 99205) are flagged.
+Why claim-level: The pattern is provider-level, but the evidence is the specific
+                 top-level claims, which is what an analyst reviews.
+Evidence       : provider_id, family, provider share, peer median and p90, flagged
+                 claim_ids.
+
+----------------------------------------------------------------------
+R07  UNBUNDLING                                            weight 35 [GUESS]
+----------------------------------------------------------------------
+Target pattern : Component services billed separately instead of the single panel
+                 code that covers them (injected label: unbundling).
+Definition     : Same member_id, provider_id and service_date, and the procedure codes
+                 billed include components from one bundle table entry.
+Bundle table   : knowledge/bundles.csv [TO BUILD]. Starting entries:
+                   80061 Lipid panel  = 82465, 83718, 84478
+                   80053 Comprehensive metabolic panel = 82040, 82247, 82310, 82374,
+                         82435, 82565, 82947, 84075, 84132, 84155, 84295, 84450,
+                         84460, 84520
+                   80048 Basic metabolic panel = 82310, 82374, 82435, 82565, 82947,
+                         84132, 84295, 84520
+                 (Simplified from public CMS NCCI edits; enough for a learning app.)
+Threshold      : >= 3 component codes of one panel on the same day, OR the panel code
+                 billed together with any of its own components (double billing).
+                 [GUESS: 3]
+Flags          : every component claim in the group.
+Data caveat    : SynPUF carrier claims hold up to 13 HCPCS lines per claim. If
+                 data_loader flattens a claim to one procedure_code, this rule must run
+                 on line-level data or it will miss bundles inside one claim.
+Evidence       : member_id, provider_id, date, component codes, panel code.
+
+======================================================================
+5. PROVIDER-LEVEL INDICATOR (separate score)
+======================================================================
+----------------------------------------------------------------------
+P01  PROVIDER_ANOMALY          provider score, not added to claims (decided 2026-12-12)
+----------------------------------------------------------------------
+Target pattern : A provider whose overall volume or behaviour stands out, including
+                 signs of phantom billing that the claim rules may miss.
+Metrics (each compared with all providers, flag if above the 99th percentile [GUESS]):
+  M1  claims per unique member
+  M2  distinct members billed on a single service_date (max day)
+  M3  total billed_amount per unique member
+  M4  share of the provider's claims flagged by any of R01-R07
+Provider score = min(100, 25 x number of metrics crossed) [GUESS], same four levels.
+Providers with fewer than 50 claims are not scored.
+Used by        : get_risk_summary (top providers), and as the usual starting point
+                 for an investigation (use case section 6.1, step 1).
+
+======================================================================
+6. SUMMARY TABLE
+======================================================================
+  ID   Rule                              Weight  Alone gives   Injected label
+  R01  Duplicate claim                   50      High          duplicate billing
+  R02  Repeated billing                  25      Medium        (near-duplicate)
+  R03  Unusual service frequency         20      Low           -
+  R04  Amount above peer benchmark       25      Medium        -
+  R05  Unusual procedure-diagnosis pair  15      Low           -
+  R06  Upcoding                          30      Medium        upcoding
+  R07  Unbundling                        35      Medium        unbundling
+  P01  Provider anomaly                  separate provider score
+  --   Phantom billing                   no rule, held out for evaluation
+
+Example: a duplicate (50) of an upcoded visit (30) scores 80, Critical.
+         An upcoded visit with a rare diagnosis (30 + 15) scores 45, Medium.
+
+======================================================================
+7. OPEN QUESTIONS
+======================================================================
+Q1  Dataset (SynPUF vs Synthea) decides whether R06/R07 have enough code detail
+    and whether R04 can use specialty as peer group.
+Q2  DECIDED 2026-12-12: P01 stays a separate provider score, never added to claims.
+Q3  Is holding phantom billing out of the rules acceptable for evaluation?
+Q4  Weights and percentile thresholds: tune in Phase 5 using precision/recall on
+    injected labels and the reject rate per rule.
